@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AIFEED - AI Intelligence Dashboard</title>
+    <meta name="description" content="Your comprehensive AI intelligence platform">
+    <meta name="theme-color" content="#0a0a0f">
+
+    <link rel="icon" type="image/png" href="/favicon.png">
+    <!-- Google Fonts loaded only in dev; production bundles fonts via MUI -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <!-- TODO: Self-host fonts for packaged builds to remove external network dependency -->
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html, body {
+            height: 100%;
+            font-family: 'Inter', 'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: transparent !important;
+            color: #e0e0e0;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        body {
+            padding: 16px;
+        }
+
+        #root {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Neo-Noir Glass Monitor Loading Screen */
+        .loading-screen {
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            right: 16px;
+            bottom: 16px;
+            background: linear-gradient(160deg, #0a0a0f, #0e0e18);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            border-radius: 20px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        /* Ambient gradient mesh — cyan + purple */
+        .loading-screen::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(ellipse at 70% 70%, rgba(0, 212, 255, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 30% 30%, rgba(123, 97, 255, 0.06) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(0, 212, 255, 0.03) 0%, transparent 60%);
+            pointer-events: none;
+            animation: meshFloat 6s ease-in-out infinite alternate;
+        }
+
+        @keyframes meshFloat {
+            0% { opacity: 0.6; }
+            100% { opacity: 1; }
+        }
+
+        /* Scan line effect */
+        .loading-screen::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                rgba(0, 212, 255, 0.008) 2px,
+                rgba(0, 212, 255, 0.008) 4px
+            );
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .loading-logo {
+            font-size: 3rem;
+            font-weight: 700;
+            letter-spacing: 4px;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #00d4ff, #7b61ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            position: relative;
+            z-index: 3;
+            text-shadow: 0 0 40px rgba(0, 212, 255, 0.3);
+        }
+
+        .loading-tagline {
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 0.7rem;
+            color: rgba(128, 128, 144, 0.6);
+            letter-spacing: 6px;
+            text-transform: uppercase;
+            margin-bottom: 2rem;
+            position: relative;
+            z-index: 3;
+        }
+
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 2px solid rgba(255, 255, 255, 0.06);
+            border-radius: 50%;
+            border-top-color: #00d4ff;
+            border-right-color: #7b61ff;
+            animation: spin 1s linear infinite;
+            position: relative;
+            z-index: 3;
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.15);
+        }
+
+        .loading-text {
+            margin-top: 1.5rem;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 0.75rem;
+            color: #585868;
+            position: relative;
+            z-index: 3;
+            letter-spacing: 1px;
+        }
+
+        .loading-text::after {
+            content: '';
+            animation: dots 1.5s steps(4, end) infinite;
+        }
+
+        @keyframes dots {
+            0% { content: ''; }
+            25% { content: '.'; }
+            50% { content: '..'; }
+            75% { content: '...'; }
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        body.app-ready .loading-screen {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease-out;
+        }
+
+        /* Neo-Noir scrollbar — cyan accent */
+        *::-webkit-scrollbar { width: 5px; }
+        *::-webkit-scrollbar-track { background: transparent; }
+        *::-webkit-scrollbar-thumb { background: rgba(0, 212, 255, 0.15); border-radius: 3px; }
+        *::-webkit-scrollbar-thumb:hover { background: rgba(0, 212, 255, 0.3); }
+
+        body { user-select: none; }
+        .selectable { user-select: text; -webkit-user-select: text; }
+    </style>
+</head>
+<body>
+    <!-- Neo-Noir Glass Monitor Loading Screen -->
+    <div class="loading-screen">
+        <div class="loading-logo">AIFEED</div>
+        <div class="loading-tagline">Intelligence Dashboard</div>
+        <div class="loading-spinner"></div>
+        <div class="loading-text">Initializing systems</div>
+    </div>
+
+    <!-- React app root -->
+    <div id="root"></div>
+
+    <script>
+        if (window.location.hostname === 'localhost') {
+            document.body.classList.add('development');
+        }
+        // Hide loading screen after React mounts or after max timeout (failsafe)
+        window.addEventListener('load', () => {
+            const LOADING_TIMEOUT_MS = 8000;
+            const timer = setTimeout(() => {
+                document.body.classList.add('app-ready');
+            }, LOADING_TIMEOUT_MS);
+            // React root will call this earlier on first render
+            window.__hideLoadingScreen = function() {
+                clearTimeout(timer);
+                document.body.classList.add('app-ready');
+            };
+        });
+    </script>
+
+    <script type="module" src="./main.tsx"></script>
+</body>
+</html>
