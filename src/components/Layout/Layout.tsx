@@ -3,6 +3,7 @@ import { Box } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
+import iconTitlebarUrl from '../../icon-titlebar.png';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -79,7 +80,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
       {/* ── Canonical Title Bar ── */}
       <div className="title-bar">
         <img
-          src="/icon-titlebar.png"
+          src={iconTitlebarUrl}
           className="title-bar-app-icon"
           alt=""
           draggable={false}
@@ -225,7 +226,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
               &#x2715;
             </button>
             <img
-              src="/icon-titlebar.png"
+              src={iconTitlebarUrl}
               className="about-app-icon"
               alt=""
               draggable={false}

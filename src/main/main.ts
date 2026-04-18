@@ -27,7 +27,6 @@ log.info('Environment loaded:', {
 // Must be set BEFORE app.ready — works in source AND packaged builds.
 if (process.platform === 'linux') {
   app.commandLine.appendSwitch('enable-transparent-visuals');
-  app.commandLine.appendSwitch('disable-gpu-compositing');
   app.commandLine.appendSwitch('no-sandbox');
 }
 
@@ -171,9 +170,9 @@ class AIfeedApplication {
       if (this.mainWindow) {
         this.mainWindow.show();
 
-        // Linux GNOME fix: Electron frame:false doesn't propagate _MOTIF_WM_HINTS
-        // to the inner X11 window. Force-remove decorations via xprop after show.
-        if (process.platform === 'linux') {
+        // Linux GNOME fix: DISABLED — xprop decoration removal suspected of
+        // causing window to disappear under some compositors. Test without it.
+        if (false && process.platform === 'linux') {
           setTimeout(() => {
             try {
               const title = this.mainWindow?.getTitle();
@@ -264,6 +263,22 @@ class AIfeedApplication {
 
     this.mainWindow.webContents.on('did-finish-load', () => {
       log.info(`SUCCESS: Loaded window`);
+    });
+
+    // Log any resource load failures (404s, etc.) — useful for missing icon diagnosis
+    this.mainWindow.webContents.session.webRequest.onErrorOccurred((details) => {
+      if (details.url.startsWith('file://') || details.url.startsWith('devtools://')) return;
+    });
+    this.mainWindow.webContents.session.webRequest.onBeforeRequest((details, cb) => {
+      if (details.url.includes('icon-titlebar') || details.url.includes('favicon')) {
+        log.info(`[asset-req] ${details.url}`);
+      }
+      cb({});
+    });
+    this.mainWindow.webContents.session.webRequest.onCompleted((details) => {
+      if (details.url.includes('icon-titlebar') || details.url.includes('favicon')) {
+        log.info(`[asset-done] ${details.statusCode} ${details.url}`);
+      }
     });
   }
 
