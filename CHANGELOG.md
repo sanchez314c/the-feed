@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed — window chrome fix (ported from the verified Meta Mover implementation)
+- Window edge/shadow is now picked by desktop: Hyprland (compositor chrome) = no transparent margin, no CSS shadow, the window IS the panel; everything else (GNOME, KDE, Windows, macOS) = app-drawn shadow inside a 40px transparent margin with corner radius 20px (= --radius-xl, the panel corner), so the halo never clips square
+- App chrome on Linux/Windows: system resize border off, app-drawn resize grab strips on all 4 edges + corners at the visible panel edge (src/components/ResizeHandles), min size 1000x600 enforced via validated window:get-bounds / window:set-bounds IPC; non-Hyprland Linux now starts through XWayland (ozone-platform x11)
+- Minimize/maximize on Hyprland now work via hyprctl/Omarchy commands addressed to the app's own window (matched by main-process pid), falling back to Electron minimize()/maximize() elsewhere or on failure
+- Electron upgraded 41 → 45 (Chromium 156: upstream fix for windows shrinking on monitors scaled below 1.0); no scale workarounds added
+
+### Added
+- src/shared/windowChrome.ts, src/shared/windowResize.ts (pure logic, unit-tested)
+- src/main/HyprlandWindowControls.ts
+- src/components/ResizeHandles/ with app-drawn resize grab strips
+- Unit tests: windowChrome, windowResize, HyprlandWindowControls (15 tests, jest)
+
 ## [0.0.3] - 2026-04-11 (Neo-Noir Glass Monitor Design System Compliance)
 
 ### Changed

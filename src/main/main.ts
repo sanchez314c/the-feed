@@ -11,6 +11,13 @@ import { autoUpdater } from 'electron-updater';
 import Store from 'electron-store';
 import { execSync } from 'child_process';
 import { setupRealDataHandlers } from './realDataHandlers';
+import { HyprlandWindowControls, execFilePort } from './HyprlandWindowControls';
+import {
+  detectWindowChrome,
+  needsX11ForAppResize,
+  usesAppDrawnResize,
+} from '../shared/windowChrome';
+import { sanitizeBounds } from '../shared/windowResize';
 
 // Log loaded environment variables (without sensitive data)
 log.info('Environment loaded:', {
@@ -29,6 +36,26 @@ if (process.platform === 'linux') {
   app.commandLine.appendSwitch('enable-transparent-visuals');
   app.commandLine.appendSwitch('no-sandbox');
 }
+
+// Native Wayland cannot move a window, so left/top app-drawn resize would fail.
+// Desktops that need app-drawn resize (GNOME, KDE...) run through XWayland instead.
+// Must run before app ready.
+if (needsX11ForAppResize(process.platform, process.env)) {
+  app.commandLine.appendSwitch('ozone-platform', 'x11');
+}
+
+// Who draws the frameless window edge. Hyprland (compositor) keeps the window as the
+// panel itself; everywhere else the renderer draws the shadow (app chrome).
+const windowChrome = detectWindowChrome(process.platform, process.env);
+
+// Desktop-specific minimize/maximize on Hyprland (Electron's own calls are no-ops there).
+const compositorWindowControls =
+  windowChrome === 'compositor'
+    ? new HyprlandWindowControls(execFilePort, process.pid)
+    : undefined;
+
+/** Matches minWidth/minHeight in the BrowserWindow options below. */
+const MIN_WINDOW_SIZE = { width: 1000, height: 600 } as const;
 
 const isDev = process.env.NODE_ENV === 'development';
 
@@ -149,7 +176,9 @@ class AIfeedApplication {
       transparent: true,
       backgroundColor: '#00000000',
       hasShadow: false,
-      resizable: true,
+      // App-drawn chrome: the system border sits in the transparent margin, so the
+      // renderer's own grab strips on the visible edge do the resizing instead.
+      resizable: !usesAppDrawnResize(process.platform, windowChrome),
       roundedCorners: true,
       ...(isMac ? { titleBarStyle: 'hiddenInset' } : {}),
       show: false,
@@ -401,11 +430,27 @@ class AIfeedApplication {
     });
 
     // Window management
-    ipcMain.handle('window:minimize', () => {
+    ipcMain.handle('window:minimize', async () => {
+      // On Hyprland Electron's minimize() is a no-op; use the desktop's own command
+      // addressed to this window, and fall back to Electron elsewhere / on failure.
+      if (compositorWindowControls) {
+        try {
+          if (await compositorWindowControls.minimize()) return;
+        } catch (err) {
+          log.warn('Hyprland minimize failed, falling back to Electron:', err);
+        }
+      }
       this.mainWindow?.minimize();
     });
 
-    ipcMain.handle('window:maximize', () => {
+    ipcMain.handle('window:maximize', async () => {
+      if (compositorWindowControls) {
+        try {
+          if (await compositorWindowControls.toggleMaximize()) return;
+        } catch (err) {
+          log.warn('Hyprland maximize failed, falling back to Electron:', err);
+        }
+      }
       if (this.mainWindow?.isMaximized()) {
         this.mainWindow.unmaximize();
       } else {
@@ -415,6 +460,16 @@ class AIfeedApplication {
 
     ipcMain.handle('window:close', () => {
       this.mainWindow?.close();
+    });
+
+    // Bounds for the renderer's app-drawn resize grab strips (validated, min size enforced)
+    ipcMain.handle('window:get-bounds', () => {
+      return this.mainWindow?.getBounds() ?? null;
+    });
+
+    ipcMain.handle('window:set-bounds', (_, value: unknown) => {
+      const bounds = sanitizeBounds(value, MIN_WINDOW_SIZE);
+      if (bounds) this.mainWindow?.setBounds(bounds);
     });
 
     // External links — validate protocol before opening

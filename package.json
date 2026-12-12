@@ -74,7 +74,7 @@
     "concurrently": "^8.2.2",
     "cross-env": "^7.0.3",
     "dotenv": "^17.2.1",
-    "electron": "^41.0.2",
+    "electron": "^45.7.0",
     "electron-builder": "^26.0.12",
     "eslint": "^8.54.0",
     "eslint-config-prettier": "^9.0.0",

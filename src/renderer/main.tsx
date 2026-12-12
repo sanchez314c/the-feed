@@ -9,7 +9,14 @@ import App from './App';
 import { neoGlassTheme } from './theme';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { ToastProvider } from '@/components/Toast';
+import { ResizeHandles } from '@/components/ResizeHandles';
 import '@/styles/global.css';
+
+// Compositor chrome (Hyprland, see shared/windowChrome.ts): the window IS the panel —
+// drop the transparent margin and the app-drawn CSS shadow (global.css / index.html).
+if (window.electronAPI?.windowChrome === 'compositor') {
+  document.documentElement.classList.add('compositor-chrome');
+}
 
 // Create React Query client
 const queryClient = new QueryClient({
@@ -95,6 +102,7 @@ root.render(
               <HideLoadingScreen>
                 <App />
               </HideLoadingScreen>
+              <ResizeHandles />
             </ToastProvider>
           </NeoGlassWrapper>
         </BrowserRouter>

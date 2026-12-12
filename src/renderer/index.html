@@ -29,7 +29,7 @@
         }
 
         body {
-            padding: 20px;
+            padding: 40px; /* float gap: must exceed the shadow extent (38px) or the window edge clips it square */
         }
 
         #root {
@@ -41,10 +41,10 @@
         /* Neo-Noir Glass Monitor Loading Screen */
         .loading-screen {
             position: fixed;
-            top: 20px;
-            left: 20px;
-            right: 20px;
-            bottom: 20px;
+            top: 40px;
+            left: 40px;
+            right: 40px;
+            bottom: 40px;
             background: linear-gradient(160deg, #0a0a0f, #0e0e18);
             display: flex;
             flex-direction: column;
@@ -152,6 +152,14 @@
 
         @keyframes spin {
             to { transform: rotate(360deg); }
+        }
+
+        /* Compositor chrome (Hyprland): the window IS the panel — no margin, the
+           compositor draws the edge, so the splash fills the window. */
+        html.compositor-chrome body { padding: 0; }
+        html.compositor-chrome .loading-screen {
+            top: 0; left: 0; right: 0; bottom: 0;
+            border-radius: 0;
         }
 
         body.app-ready .loading-screen {

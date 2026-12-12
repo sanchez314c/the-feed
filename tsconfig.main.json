@@ -10,10 +10,12 @@
   "include": [
     "src/main",
     "src/services",
+    "src/shared",
     "src/utils",
     "src/types"
   ],
   "exclude": [
-    "src/renderer"
+    "src/renderer",
+    "src/**/__tests__"
   ]
 }

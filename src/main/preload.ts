@@ -1,8 +1,13 @@
 import { contextBridge, ipcRenderer } from 'electron';
+import { detectWindowChrome } from '../shared/windowChrome';
 
 // Define the API interface
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- IPC boundary: data is unvalidated across process boundary
 export interface ElectronAPI {
+  // Who draws the window edge/shadow and the host platform (see shared/windowChrome.ts)
+  windowChrome: 'compositor' | 'app';
+  platform: string;
+
   // Store management
   store: {
     get: (key: string) => Promise<any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -20,6 +25,15 @@ export interface ElectronAPI {
     maximize: () => Promise<void>;
     close: () => Promise<void>;
   };
+
+  // Bounds for the app-drawn resize grab strips (see components/ResizeHandles)
+  windowGetBounds: () => Promise<{ x: number; y: number; width: number; height: number } | null>;
+  windowSetBounds: (bounds: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  }) => Promise<void>;
 
   // External links
   shell: {
@@ -50,6 +64,11 @@ export interface ElectronAPI {
 // Expose protected methods that allow the renderer process to use
 // the ipcRenderer without exposing the entire object
 const electronAPI: ElectronAPI = {
+  // Computed in the preload itself: this file is compiled by tsc (not bundled), so
+  // process.env survives — no need to pass it through main via additionalArguments.
+  windowChrome: detectWindowChrome(process.platform, process.env),
+  platform: process.platform,
+
   store: {
     get: (key: string) => ipcRenderer.invoke('store:get', key),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -65,6 +84,9 @@ const electronAPI: ElectronAPI = {
     maximize: () => ipcRenderer.invoke('window:maximize'),
     close: () => ipcRenderer.invoke('window:close'),
   },
+
+  windowGetBounds: () => ipcRenderer.invoke('window:get-bounds'),
+  windowSetBounds: (bounds) => ipcRenderer.invoke('window:set-bounds', bounds),
 
   shell: {
     openExternal: (url: string) => ipcRenderer.invoke('shell:openExternal', url),
