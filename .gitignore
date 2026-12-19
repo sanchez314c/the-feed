@@ -124,3 +124,7 @@ data/*.sqlite3
 
 # Version analysis (internal tooling)
 .version-analysis/
+.env.*
+!.env.example
+.venv/
+venv/
